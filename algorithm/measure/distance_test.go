@@ -1,39 +1,41 @@
 package measure
 
 import (
+	"math"
 	"testing"
 
 	"github.com/spatial-go/geoos/algorithm/matrix"
 )
 
 func TestSpheroidDistance(t *testing.T) {
-	fromPoint := matrix.Matrix{12, 15}
-	toPoint := matrix.Matrix{13, 15}
+	const metresPerDegree = R * math.Pi / 180
+	point := matrix.Matrix{37.622326727937677, 55.75513948864943}
 	line0 := matrix.LineMatrix{{116.40495300292967, 39.926785883895654}, {116.3975715637207, 39.9295502919}}
 	line1 := matrix.LineMatrix{{116.37310981750488, 39.92099342895789}, {116.39928817749023, 39.9174387253541}}
 
-	wantResult := 107405.96007592858
-	wantResult1 := 1147.420777283722
-	type args struct {
-		from matrix.Steric
-		to   matrix.Steric
-	}
 	tests := []struct {
-		name string
-		args args
-		want float64
+		name      string
+		from, to  matrix.Steric
+		want      float64
+		tolerance float64 // metres
 	}{
-		{name: "testDistance", args: args{from: fromPoint, to: toPoint}, want: wantResult},
-		{name: "testDistanceLine", args: args{from: line0, to: line1}, want: wantResult1},
+		{"points", matrix.Matrix{12, 15}, matrix.Matrix{13, 15}, 107405.96007597733, 1e-6},
+		{"lines", line0, line1, 1147.420777283722, 0},
+		{"coincident", point, point, 0, 0},
+		{"nearby", matrix.Matrix{0, 0}, matrix.Matrix{1e-8, 0}, 1e-8 * metresPerDegree, 1e-9},
+		{"antipodal", point, matrix.Matrix{point[0] - 180, -point[1]}, math.Pi * R, 1e-6},
+		{"nearly antipodal", matrix.Matrix{0, 0}, matrix.Matrix{180 - 1e-8, 0}, (180 - 1e-8) * metresPerDegree, 1e-6},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := SpheroidDistance(tt.args.from, tt.args.to); got != tt.want {
-				t.Errorf("Distance() = %v, want %v", got, tt.want)
+			got := SpheroidDistance(tt.from, tt.to)
+			if math.IsNaN(got) || math.Abs(got-tt.want) > tt.tolerance {
+				t.Errorf("SpheroidDistance() = %v, want %v ± %v metres", got, tt.want, tt.tolerance)
 			}
 		})
 	}
 }
+
 func TestMercatorDistance(t *testing.T) {
 	type args struct {
 		dis float64

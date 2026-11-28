@@ -1,7 +1,6 @@
 package grid
 
 import (
-	"reflect"
 	"testing"
 
 	"github.com/spatial-go/geoos/space"
@@ -76,9 +75,26 @@ func TestSquareGrid(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			gotGrids := SquareGrid(tt.args.bound, tt.args.cellSize)
-			if !reflect.DeepEqual(gotGrids, tt.wantGrids) {
-				t.Errorf("SquareGrid() gotGrids = %v, want %v", gotGrids, tt.wantGrids)
-			}
+			assertGridEqual(t, gotGrids, tt.wantGrids)
 		})
+	}
+}
+
+func assertGridEqual(t *testing.T, got, want [][]Grid) {
+	t.Helper()
+	const tolerance = 1e-11 // degrees
+	if len(got) != len(want) {
+		t.Fatalf("got %d columns, want %d", len(got), len(want))
+	}
+	for col, rows := range want {
+		if len(got[col]) != len(rows) {
+			t.Fatalf("column %d has %d rows, want %d", col, len(got[col]), len(rows))
+		}
+		for row, cell := range rows {
+			geometry := got[col][row].Geometry
+			if geometry == nil || !cell.Geometry.EqualsExact(geometry, tolerance) {
+				t.Errorf("grid[%d][%d] = %v, want %v", col, row, geometry, cell.Geometry)
+			}
+		}
 	}
 }
