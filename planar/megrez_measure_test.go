@@ -1,6 +1,7 @@
 package planar
 
 import (
+	"math"
 	"testing"
 
 	"github.com/spatial-go/geoos/geoencoding/wkt"
@@ -110,14 +111,17 @@ func TestAlgorithm_SphericalDistance(t *testing.T) {
 		want    float64
 		wantErr bool
 	}{
-		{name: "SphericalDistance", args: args{p1: point01, p2: point02}, want: 678.5053586786567, wantErr: false},
-		{name: "SphericalDistance", args: args{p1: point01, p2: point03}, want: 153953.98145619757, wantErr: false},
+		{name: "SphericalDistance", args: args{p1: point01, p2: point02}, want: 678.505354164715, wantErr: false},
+		{name: "SphericalDistance", args: args{p1: point01, p2: point03}, want: 153953.98145618572, wantErr: false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			G := NormalStrategy()
-			got, _ := G.SphericalDistance(tt.args.p1, tt.args.p2)
-			if got != tt.want {
+			got, err := G.SphericalDistance(tt.args.p1, tt.args.p2)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("SphericalDistance() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if math.IsNaN(got) || math.Abs(got-tt.want) > 1e-6 {
 				t.Errorf("SphericalDistance() got = %v, want %v", got, tt.want)
 			}
 		})

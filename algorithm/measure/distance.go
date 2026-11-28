@@ -40,14 +40,19 @@ func MercatorFctor(lat float64) (float64, float64) {
 func SpheroidDistance(fromSteric, toSteric matrix.Steric) float64 {
 	if to, ok := toSteric.(matrix.Matrix); ok {
 		if from, ok := fromSteric.(matrix.Matrix); ok {
-			rad := math.Pi / 180.0
-			lat0 := from[1] * rad
-			lng0 := from[0] * rad
-			lat1 := to[1] * rad
-			lng1 := to[0] * rad
-			theta := lng1 - lng0
-			dist := math.Acos(math.Sin(lat0)*math.Sin(lat1) + math.Cos(lat0)*math.Cos(lat1)*math.Cos(theta))
-			return dist * R
+			if from[0] == to[0] && from[1] == to[1] {
+				return 0
+			}
+			const rad = math.Pi / 180
+			sinFrom, cosFrom := math.Sincos(from[1] * rad)
+			sinTo, cosTo := math.Sincos(to[1] * rad)
+			sinLon, cosLon := math.Sincos((to[0] - from[0]) * rad)
+
+			// Use the spherical Vincenty formula to retain precision near zero and pi.
+			east := cosTo * sinLon
+			north := cosFrom*sinTo - sinFrom*cosTo*cosLon
+			dot := sinFrom*sinTo + cosFrom*cosTo*cosLon
+			return R * math.Atan2(math.Hypot(east, north), dot)
 		}
 	}
 	trans := coordtransform.NewTransformer(coordtransform.LLTOMERCATOR)
